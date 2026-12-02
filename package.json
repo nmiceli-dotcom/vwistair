@@ -1,0 +1,10 @@
+{
+  "name": "vwistair",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Vegas Weld-It! offline stair tread inspection app",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^10.0.0"
+  }
+}

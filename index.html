@@ -1,106 +1,176 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app="vwi-stair-inspect">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Tread Record — stair inspection log</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#111827" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Stair Inspect" />
+<meta name="robots" content="noindex, nofollow" />
+<title>VWI Stair Inspect</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icons/icon-192.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to main content</a>
-<div class="grain" aria-hidden="true"></div>
-
 <header class="topbar">
-  <div class="mark">
-    <svg viewBox="0 0 32 32" aria-hidden="true" class="mark-glyph">
-      <path d="M2 28h6v-6h6v-6h6v-6h6V4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
-    </svg>
-    <div>
-      <h1>Tread Record</h1>
-      <p>Stair tread condition log &amp; master report</p>
-    </div>
+  <div class="brand">
+    <img src="/icons/icon-192.png" alt="" class="brand-icon" width="34" height="34" />
+    <div class="brand-text"><strong>Stair Inspect</strong><span>Vegas Weld-It!</span></div>
   </div>
-  <div class="property-bar">
-    <label for="property">Property</label>
-    <select id="property"></select>
-    <button type="button" id="new-property" class="ghost">Add property</button>
+  <button type="button" id="sync-pill" class="sync-pill" data-status="idle" aria-live="polite" title="Backup status — tap to sync now">
+    <span class="dot" aria-hidden="true"></span><span id="sync-text">Starting…</span>
+  </button>
+  <button type="button" id="menu-btn" class="icon-btn" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </button>
+  <div id="menu" class="menu" role="menu" hidden>
+    <button type="button" role="menuitem" data-action="settings">Settings &amp; report header</button>
+    <button type="button" role="menuitem" data-action="backup">Download backup file</button>
+    <button type="button" role="menuitem" data-action="restore">Restore from backup file</button>
+    <button type="button" role="menuitem" data-action="sync">Sync now</button>
+    <button type="button" role="menuitem" data-action="help">How offline works</button>
   </div>
 </header>
 
-<main id="main" tabindex="-1">
-  <section class="panel span-4" id="staircase-panel">
-    <div class="panel-head">
-      <h2>Staircases</h2>
-      <span class="count" id="staircase-count">—</span>
+<div id="update-bar" class="update-bar" hidden>
+  New version ready. <button type="button" id="update-btn">Update now</button>
+</div>
+<div id="offline-bar" class="offline-bar" hidden>Offline — everything is saving to this device.</div>
+
+<main id="main">
+  <!-- ============ PROPERTY / STAIRCASE LIST ============ -->
+  <section id="view-home" class="view">
+    <div class="property-row">
+      <label for="property" class="sr-only">Property</label>
+      <select id="property"></select>
+      <button type="button" id="add-property" class="btn ghost">+ Property</button>
     </div>
 
-    <div id="staircase-list" class="staircase-list"></div>
+    <div id="totals" class="totals" role="group" aria-label="Filter by condition"></div>
 
-    <details class="new-form" id="new-inspection">
-      <summary>Log a new staircase / cycle</summary>
-      <form id="inspection-form">
-        <div class="field-row">
-          <label>Building<input name="building" required placeholder="Building B" /></label>
-          <label>Unit / stairwell<input name="unit" required placeholder="Unit 204" /></label>
-        </div>
-        <label>Inspection period label
-          <input name="periodLabel" placeholder="Summer 2026 cycle" required />
-        </label>
-        <div class="field-row">
-          <label>Period start<input type="date" name="periodStart" required /></label>
-          <label>Period end<input type="date" name="periodEnd" required /></label>
-        </div>
-        <div class="field-row">
-          <label>Inspected on<input type="date" name="inspectedOn" /></label>
-          <label>Treads<input type="number" name="stepCount" value="17" min="1" max="200" /></label>
-        </div>
-        <label>Inspector<input name="inspector" placeholder="R. Okonkwo" /></label>
-        <label>Stairwell notes<textarea name="notes" rows="2"></textarea></label>
-        <p class="key-preview" id="key-preview"></p>
-        <button type="submit" class="primary">Create staircase record</button>
-      </form>
-    </details>
+    <div class="list-tools">
+      <input type="search" id="search" placeholder="Search building or unit" autocomplete="off" />
+      <button type="button" id="export-btn" class="btn export">Export Excel</button>
+    </div>
+
+    <div id="stair-list" class="stair-list"></div>
+    <button type="button" id="new-stair-btn" class="fab">+ New staircase</button>
   </section>
 
-  <section class="panel span-8" id="tread-panel">
-    <div class="panel-head">
-      <div>
-        <h2 id="tread-title">No staircase selected</h2>
-        <p class="sub" id="tread-sub">Pick a staircase, or log a new one.</p>
+  <!-- ============ ONE STAIRCASE ============ -->
+  <section id="view-stair" class="view" hidden>
+    <div class="stair-head">
+      <button type="button" id="back-btn" class="btn ghost back">‹ All stairs</button>
+      <div class="stair-title">
+        <h1 id="stair-title">—</h1>
+        <p id="stair-sub" class="muted"></p>
       </div>
-      <div class="flag-tally" id="flag-tally"></div>
+      <button type="button" id="edit-stair-btn" class="btn ghost">Edit</button>
     </div>
-    <p class="keyline" id="key-line"></p>
-    <div id="tread-list" class="tread-list">
-      <div class="empty">
-        <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M2 30h8v-7h8v-7h8v-7h8v-7h10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        <p>Every tread is recorded, not just the damaged ones. Photos attach to the treads you flag.</p>
-      </div>
+    <div id="stair-progress" class="progress"><div class="bar"></div><span class="label"></span></div>
+    <p class="muted small center">Tread 1 = bottom tread. Tap a condition — it saves instantly.</p>
+    <ol id="tread-list" class="tread-list"></ol>
+    <div class="stair-foot">
+      <button type="button" id="mark-rest-btn" class="btn">Mark remaining Good</button>
+      <button type="button" id="next-stair-btn" class="btn primary">Done → next stair</button>
     </div>
-  </section>
-
-  <section class="panel span-12" id="report-panel">
-    <div class="panel-head">
-      <h2>Master report</h2>
-      <span class="count">one PDF per property</span>
-    </div>
-    <form id="report-form" class="report-form">
-      <label>Report title<input name="title" placeholder="Stair tread condition survey" /></label>
-      <label>Period label<input name="periodLabel" placeholder="Summer 2026 cycle" /></label>
-      <label>From<input type="date" name="from" /></label>
-      <label>To<input type="date" name="to" /></label>
-      <label>Requested by<input name="requestedBy" placeholder="M. Halvorsen" /></label>
-      <button type="submit" class="primary">Generate PDF</button>
-    </form>
-    <p class="hint">Leave the dates empty to cover every recorded inspection. Any date range works — cycles do not have to line up with calendar quarters.</p>
-    <div id="report-list" class="report-list"></div>
   </section>
 </main>
 
+<!-- ============ DIALOGS ============ -->
+<dialog id="stair-dialog" class="sheet">
+  <form method="dialog" id="stair-form">
+    <h2 id="stair-dialog-title">New staircase</h2>
+    <div class="grid2">
+      <label>Building<input name="building" required list="dl-buildings" autocomplete="off" inputmode="text" /></label>
+      <label>Stair / unit<input name="unit" required list="dl-units" autocomplete="off" placeholder="e.g. 2104 or Stair A" /></label>
+    </div>
+    <div class="grid2">
+      <label>Number of treads<input name="treadCount" type="number" min="1" max="200" required inputmode="numeric" /></label>
+      <label>Inspected on<input name="inspectedOn" type="date" required /></label>
+    </div>
+    <label>Inspection period<input name="periodLabel" list="dl-periods" autocomplete="off" placeholder="e.g. Q1 2027" /></label>
+    <label>Inspector<input name="inspector" list="dl-inspectors" autocomplete="off" /></label>
+    <label>Stair notes<textarea name="notes" rows="2" placeholder="Landing, stringers, handrail, access…"></textarea></label>
+    <div class="dialog-actions">
+      <button type="button" class="btn danger" id="delete-stair-btn" hidden>Delete</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="stair-save-btn">Start inspection</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="export-dialog" class="sheet">
+  <form method="dialog" id="export-form">
+    <h2>Export spreadsheet</h2>
+    <p class="muted small" id="export-scope"></p>
+    <label>Inspection period
+      <select name="period" id="export-period"><option value="">All periods</option></select>
+    </label>
+    <div class="grid2">
+      <label>From<input type="date" name="from" /></label>
+      <label>To<input type="date" name="to" /></label>
+    </div>
+    <label class="check"><input type="checkbox" name="zip" checked /> Also download full-size photos (ZIP)</label>
+    <p id="export-status" class="muted small" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="export-go">Create Excel file</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings-dialog" class="sheet">
+  <form method="dialog" id="settings-form">
+    <h2>Settings</h2>
+    <label>Default inspector<input name="inspector" /></label>
+    <label>Company (report header)<input name="company" /></label>
+    <label>License line<input name="license" /></label>
+    <label>Contact line<input name="contact" /></label>
+    <label class="check"><input type="checkbox" name="syncEnabled" /> Back up to the cloud when online</label>
+    <p class="muted small" id="storage-info"></p>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="help-dialog" class="sheet">
+  <h2>How offline works</h2>
+  <ul class="help">
+    <li><strong>Install it once:</strong> open the site while online, then use <em>Share → Add to Home Screen</em> (iPhone/iPad) or <em>Install app</em> (Android/Chrome). Launch it from the icon after that.</li>
+    <li><strong>No signal needed on site.</strong> Every tap and photo saves to this device immediately.</li>
+    <li><strong>Backup is automatic</strong> when the device gets a good connection again. The pill at the top shows how many changes are still waiting.</li>
+    <li><strong>No internet at all for days?</strong> Use <em>Menu → Download backup file</em> and move it to another device with <em>Restore</em>.</li>
+    <li>The Excel export works offline too — photos are built into the file.</li>
+  </ul>
+  <div class="dialog-actions"><span class="spacer"></span><button type="button" class="btn primary" data-close>Got it</button></div>
+</dialog>
+
+<dialog id="photo-dialog" class="viewer">
+  <img id="photo-full" alt="" />
+  <div class="dialog-actions">
+    <button type="button" class="btn danger" id="photo-delete">Remove photo</button>
+    <span class="spacer"></span>
+    <button type="button" class="btn primary" data-close>Close</button>
+  </div>
+</dialog>
+
+<input type="file" id="restore-input" accept="application/json,.json" hidden />
+<datalist id="dl-buildings"></datalist>
+<datalist id="dl-units"></datalist>
+<datalist id="dl-periods"></datalist>
+<datalist id="dl-inspectors"></datalist>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="/app.js" type="module"></script>
+
+<script type="module" src="/js/app.js"></script>
 </body>
 </html>
