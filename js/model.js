@@ -173,7 +173,7 @@ export const getPhoto = id => db.get('photos', id);
 // ---------- settings ----------
 export const DEFAULT_SETTINGS = {
   company: 'Vegas Weld-It! LLC',
-  license: 'NV Contractor Lic. #0093995 · Bid limit $150,000',
+  license: 'NV Contractor Lic. #0093995 · C-14c Ornamental Metal · Bid limit $150,000',
   contact: 'info@vegasweldit.com · 702-759-9083 · www.vegasweldit.com',
   inspector: '',
   syncEnabled: true,

@@ -1,5 +1,5 @@
 // Offline app shell. Bump VERSION on every release so devices pick up the update.
-const VERSION = 'stair-inspect-v2.0.0';
+const VERSION = 'stair-inspect-v2.0.1';
 const SHELL = [
   '/', '/styles.css', '/manifest.webmanifest',
   '/js/app.js', '/js/db.js', '/js/model.js', '/js/export.js', '/js/sync.js',
